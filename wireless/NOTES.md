@@ -68,13 +68,38 @@ So **POWER=6** and **baud=38400** are settled. But `WIRELESS_ID` is the *only*
 RF-pairing value exposed — the stock firmware DERIVES the LC12S **network
 address** and/or **RF channel** from it. That derivation is the last unknown.
 
-### Definitive way to get it: the stock firmware
-The Captain ships running CircuitPython, so its stock `code.py` configures the
-LC12S from the wireless id. **Back up the whole CIRCUITPY drive** (also the
-restore point before flashing MAX) and read how it maps `WIRELESS_ID` ->
-network/channel/baud/pktlen. That removes all guessing. Look for: the 18-byte
-`AA 5A ...` frame, GP4/GP5 handling, a 9600-baud UART open, or the strings
-`WIRELESS_ID` / `wireless` / `lc12`.
+### RESOLVED from the Mate's boot.py (2026-11-26)
+The MIDI Mate is itself a CircuitPython device (RP2040, CPy 7.3.1). Its `boot.py`
+writes this exact LC12S frame, substituting `list_set[2]=WIRELESS_ID` and
+`list_set[7]=WIRELESS_dB`:
+
+```
+AA 5A <ID> 44 11 33 00 <dB> 00 05 00 64 00 00 00 12 00 <CRC=sum[0:17]%256>
+```
+
+For `WIRELESS_ID=8`, `WIRELESS_dB=6`:  `AA 5A 08 44 11 33 00 06 00 05 00 64 00 00 00 12 00 15`
+
+So, CONFIRMED (no more guessing):
+- pairing id in **byte[2] = 8** (the Mate overwrites the default 0x22)
+- network = 0x1133, RF **channel = 0x64 (100)**, power byte = 6
+- **baud code 0x05 = 19200** (NOT 38400 — paulhamsh's observation was wrong)
+- pktlen 0x12. Config at 9600; same CS=GP4/SET=GP5 pins.
+
+Pins note: the Mate's own boot.py uses UART GP16/GP17, CS GP4, SET GP5 — identical
+to the Captain, confirming the pin map.
+
+## Installing on the Captain (drive is HIDDEN)
+
+Device enum: Captain = "Feather RP2040" (Adafruit VID, serial DF656CB20B24182A);
+Mate = "Pico" (serial E6656871D778372B). The Captain's stock firmware calls
+`storage.disable_usb_drive()`, so **CIRCUITPY does not mount** — no drag-and-drop.
+Before any install we must (a) back up stock and (b) have a recovery path. Options:
+- **Safe mode** (skips boot.py) mounts CIRCUITPY normally -> read/back up + copy.
+- **REPL over serial**: when the USB drive is disabled, CircuitPython has the FS
+  read-write, so files can be read (backup) and written (install) via the REPL.
+See MAX `firmware/dev/INSTALL.md` and `docs/recovery-bootloader-entry.md` for the
+supported path. Interrupting the Captain's REPL stops stock MIDI until reset
+(harmless, reversible). Flashing is the one hard-to-reverse step — back up first.
 
 ## How to test now (remote): `probe_lc12s.py`
 

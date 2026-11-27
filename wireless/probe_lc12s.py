@@ -39,26 +39,23 @@
 #   A successful write is acknowledged with a reply beginning 0xAA 0x5B ...
 #   Then raise SET high and reopen the UART at the configured baud to run.
 #
-# >>> PAIRING PARAMS <<<
-#   From the Mate's setup.txt (read 2026-11-26):
-#     WIRELESS_ID  = 8   -> pairing id (1-100). The stock firmware DERIVES the
-#                          LC12S network address and/or RF channel from this.
-#                          That derivation is the remaining unknown -> read the
-#                          Captain's stock code.py to get it exactly.
-#     WIRELESS_dB  = 6   -> 0 dBm -> LC12S POWER byte = 6  (CONFIRMED below)
-#     MIDI_CHANNEL = 1   -> MIDI filter, NOT an RF param (ignored here)
-#   CONFIRMED: POWER=6, BAUDCODE=6 (38400). GUESSED pending stock code.py:
-#   NET/CHANNEL (first guess: network addr = WIRELESS_ID, channel unknown).
-WIRELESS_ID = 8
-
-NET_HI   = 0x00          # GUESS: network addr = WIRELESS_ID -> 0x0008
-NET_LO   = WIRELESS_ID   # GUESS (pending stock code.py)
-CHANNEL  = 0x60          # GUESS: RF channel (pending stock code.py)
-BAUDCODE = 0x06          # 6 = 38400 baud (stock Captain observed here)
-POWER    = 0x06          # CONFIRMED from setup.txt WIRELESS_dB=6 (0 dBm)
-PKTLEN   = 0x12          # 18; may need lowering for low-latency MIDI (see NOTES.md)
-DEVID_HI = 0x22          # LC12S constant; ignored for pairing
-DEVID_LO = 0x44
+# >>> PAIRING PARAMS - CONFIRMED from the MIDI Mate's own boot.py (2026-11-26) <<<
+#   The Mate is a CircuitPython device; its boot.py writes this exact 18-byte
+#   LC12S frame, substituting list_set[2]=WIRELESS_ID and list_set[7]=WIRELESS_dB:
+#     AA 5A <ID> 44 11 33 00 <dB> 00 05 00 64 00 00 00 12 00 <CRC>
+#   For wireless_id=8, wireless_dB=6 that is:
+#     AA 5A 08 44 11 33 00 06 00 05 00 64 00 00 00 12 00 15
+#   To PAIR, the Captain must write the identical frame and run its UART at the
+#   matching baud (code 0x05 = 19200). Everything here is now known, not guessed.
+WIRELESS_ID = 8          # setup.txt WIRELESS_ID -> frame byte[2]
+DEVID_HI = WIRELESS_ID   # byte[2] = pairing id (NOT 0x22; the Mate overwrites it)
+DEVID_LO = 0x44          # byte[3], fixed
+NET_HI   = 0x11          # network address high (fixed)
+NET_LO   = 0x33          # network address low  (fixed)
+POWER    = 0x06          # byte[7] = WIRELESS_dB=6 (0 dBm)
+BAUDCODE = 0x05          # byte[9] = 0x05 -> 19200 baud  (NOT 38400)
+CHANNEL  = 0x64          # byte[11] = RF channel 100
+PKTLEN   = 0x12          # byte[15] = 18 bytes/packet (see NOTES.md re latency)
 
 import board
 import busio
