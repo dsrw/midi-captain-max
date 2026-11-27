@@ -54,12 +54,27 @@ CRC = sum(frame[0:17]) % 256
 Accepted → module replies starting `AA 5B ...` (its stored params). Then raise
 SET high and reopen the UART at the configured baud to run transparently.
 
-## THE ONE THING THAT UNBLOCKS THIS: the Mate's parameters
+## The Mate's parameters (read 2026-11-26)
 
-The MIDI Mate stores its pairing config in a **`setup.txt`** on the drive it
-mounts over USB-C (the "wireless ID", default 8, plus possibly channel/baud).
-**Please read that file and paste it back.** It tells us NET/CHANNEL/BAUD so the
-Captain's LC12S can be set to match, instead of guessing.
+The Mate's `setup.txt` (mounts over USB-C):
+
+```
+WIRELESS_ID  = 8   # 1-100, the receiver's id; both ends must match
+WIRELESS_dB  = 6   # power, 6 = 0 dBm  -> LC12S POWER byte = 6  (CONFIRMED)
+MIDI_CHANNEL = 1   # MIDI-level filter, NOT an RF param
+```
+
+So **POWER=6** and **baud=38400** are settled. But `WIRELESS_ID` is the *only*
+RF-pairing value exposed — the stock firmware DERIVES the LC12S **network
+address** and/or **RF channel** from it. That derivation is the last unknown.
+
+### Definitive way to get it: the stock firmware
+The Captain ships running CircuitPython, so its stock `code.py` configures the
+LC12S from the wireless id. **Back up the whole CIRCUITPY drive** (also the
+restore point before flashing MAX) and read how it maps `WIRELESS_ID` ->
+network/channel/baud/pktlen. That removes all guessing. Look for: the 18-byte
+`AA 5A ...` frame, GP4/GP5 handling, a 9600-baud UART open, or the strings
+`WIRELESS_ID` / `wireless` / `lc12`.
 
 ## How to test now (remote): `probe_lc12s.py`
 

@@ -39,19 +39,25 @@
 #   A successful write is acknowledged with a reply beginning 0xAA 0x5B ...
 #   Then raise SET high and reopen the UART at the configured baud to run.
 #
-# >>> SET THESE TO MATCH YOUR MIDI MATE <<<
-#   Read the Mate's setup.txt (plug it into USB-C; it mounts as a drive) and
-#   set NET_HI/NET_LO/CHANNEL/BAUDCODE/PKTLEN accordingly. The values below are
-#   paulhamsh's known-working LC12S pair, used only as a starting guess. The
-#   BAUDCODE default is 6 (38400) because the stock Captain was observed at 38400.
+# >>> PAIRING PARAMS <<<
+#   From the Mate's setup.txt (read 2026-11-26):
+#     WIRELESS_ID  = 8   -> pairing id (1-100). The stock firmware DERIVES the
+#                          LC12S network address and/or RF channel from this.
+#                          That derivation is the remaining unknown -> read the
+#                          Captain's stock code.py to get it exactly.
+#     WIRELESS_dB  = 6   -> 0 dBm -> LC12S POWER byte = 6  (CONFIRMED below)
+#     MIDI_CHANNEL = 1   -> MIDI filter, NOT an RF param (ignored here)
+#   CONFIRMED: POWER=6, BAUDCODE=6 (38400). GUESSED pending stock code.py:
+#   NET/CHANNEL (first guess: network addr = WIRELESS_ID, channel unknown).
+WIRELESS_ID = 8
 
-NET_HI   = 0x11   # network address high  (pairing)
-NET_LO   = 0x33   # network address low   (pairing)
-CHANNEL  = 0x60   # RF channel            (pairing)
-BAUDCODE = 0x06   # 6 = 38400 baud (stock Captain observed here)
-POWER    = 0x06
-PKTLEN   = 0x12   # 18; may need lowering for low-latency MIDI (see NOTES.md)
-DEVID_HI = 0x22   # LC12S constant; ignored for pairing
+NET_HI   = 0x00          # GUESS: network addr = WIRELESS_ID -> 0x0008
+NET_LO   = WIRELESS_ID   # GUESS (pending stock code.py)
+CHANNEL  = 0x60          # GUESS: RF channel (pending stock code.py)
+BAUDCODE = 0x06          # 6 = 38400 baud (stock Captain observed here)
+POWER    = 0x06          # CONFIRMED from setup.txt WIRELESS_dB=6 (0 dBm)
+PKTLEN   = 0x12          # 18; may need lowering for low-latency MIDI (see NOTES.md)
+DEVID_HI = 0x22          # LC12S constant; ignored for pairing
 DEVID_LO = 0x44
 
 import board
